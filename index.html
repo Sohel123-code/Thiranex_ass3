@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Predictive Analytics Dashboard. Clean, preprocess, fit regression or time-series models, and forecast future trends with interactive charts.">
+  <title>Predictive Analytics & Forecasting Dashboard</title>
+  
+  <!-- Premium Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CSS Styling -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- CDNs for Chart.js, PapaParse, and Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- Background Glows for Glassmorphic aesthetic -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <i data-lucide="trending-up"></i>
+        </div>
+        <div class="logo-text">
+          <h1>Thiranex Analytics</h1>
+          <span>Predictive Modeling & Trend Forecasting Suite</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="status-indicator idle" id="statusIndicator">
+          <span class="pulsar"></span>
+          <span class="status-text" id="statusText">System Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- LEFT SIDEBAR: Data Loading & Preprocessing -->
+      <section class="sidebar-panel glass-card" aria-labelledby="data-panel-title">
+        <h2 id="data-panel-title" class="panel-title">
+          <i data-lucide="database"></i> 1. Data Source & Cleaning
+        </h2>
+
+        <!-- Data Selection Dropdown -->
+        <div class="control-group">
+          <label for="datasetSelect">Select Dataset</label>
+          <select id="datasetSelect" class="form-select">
+            <option value="sales_data.csv">Monthly Sales (Trend + Seasonality)</option>
+            <option value="weather_data.csv">Daily Temperature (Seasonal Cycle)</option>
+            <option value="stock_data.csv">Stock Prices (Random Walk + Drift)</option>
+            <option value="custom">-- Upload Custom CSV --</option>
+          </select>
+        </div>
+
+        <!-- Custom Upload Drag & Drop Zone -->
+        <div class="upload-zone hidden" id="uploadZone">
+          <input type="file" id="csvFileInput" accept=".csv" class="file-input">
+          <div class="upload-content">
+            <i data-lucide="upload-cloud" class="upload-icon"></i>
+            <p class="upload-primary-text">Drag & drop CSV file here</p>
+            <p class="upload-secondary-text">or click to browse from device</p>
+          </div>
+        </div>
+
+        <!-- Data Previews and Column selection -->
+        <div class="dataset-meta hidden" id="datasetMeta">
+          <div class="meta-row">
+            <span>Total Rows:</span>
+            <strong id="metaRowsCount">0</strong>
+          </div>
+          <div class="meta-row">
+            <span>Missing Cells:</span>
+            <strong id="metaMissingCount" class="warning-text">0</strong>
+          </div>
+        </div>
+
+        <!-- Column Selection Fields -->
+        <div class="columns-selector control-group">
+          <label for="predictorColumn">Predictor Variable (X / Date)</label>
+          <select id="predictorColumn" class="form-select" disabled>
+            <option value="">Select column...</option>
+          </select>
+          <span class="helper-text">Typically represents Date or Time indices.</span>
+        </div>
+
+        <div class="columns-selector control-group">
+          <label for="targetColumn">Target Variable (Y / Value)</label>
+          <select id="targetColumn" class="form-select" disabled>
+            <option value="">Select column...</option>
+          </select>
+          <span class="helper-text">The value you want to predict/forecast.</span>
+        </div>
+
+        <!-- Data Preprocessing Settings -->
+        <div class="preprocessing-card">
+          <h3>Data Preprocessing Options</h3>
+          
+          <div class="control-group">
+            <label for="missingImputation">Missing Value Treatment</label>
+            <select id="missingImputation" class="form-select">
+              <option value="drop">Drop Rows with Missing Values</option>
+              <option value="mean">Impute with Mean (Average)</option>
+              <option value="median">Impute with Median</option>
+            </select>
+          </div>
+
+          <div class="control-group checkbox-group">
+            <input type="checkbox" id="sortChronologically" checked>
+            <label for="sortChronologically">Sort Chronologically by X Column</label>
+          </div>
+        </div>
+
+        <!-- Brief Table Preview of loaded data -->
+        <div class="data-preview-section">
+          <h3>Dataset Preview</h3>
+          <div class="table-container">
+            <table id="previewTable">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>X Value</th>
+                  <th>Y Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="3" class="placeholder-cell">No dataset loaded.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT DASHBOARD AREA -->
+      <div class="main-content-area">
+        
+        <!-- TOP: Main Interactive Chart -->
+        <section class="chart-panel glass-card" aria-labelledby="chart-panel-title">
+          <div class="chart-header">
+            <h2 id="chart-panel-title" class="panel-title">
+              <i data-lucide="line-chart"></i> Forecasting Visualization
+            </h2>
+            <div class="chart-legend-custom">
+              <span class="legend-item"><span class="legend-dot actual"></span> Actual</span>
+              <span class="legend-item"><span class="legend-dot train"></span> Fitted (Train)</span>
+              <span class="legend-item"><span class="legend-dot test"></span> Fitted (Test)</span>
+              <span class="legend-item"><span class="legend-dot forecast"></span> Future Forecast</span>
+            </div>
+          </div>
+          
+          <div class="chart-container">
+            <canvas id="forecastChart"></canvas>
+          </div>
+        </section>
+
+        <!-- BOTTOM GRID: Model selection / Parameters & Evaluation -->
+        <div class="bottom-controls-grid">
+          
+          <!-- Model Selection & Hyperparameters -->
+          <section class="control-panel glass-card" aria-labelledby="model-panel-title">
+            <h2 id="model-panel-title" class="panel-title">
+              <i data-lucide="sliders"></i> 2. Model & Tuning
+            </h2>
+
+            <div class="control-group">
+              <label for="modelSelect">Select Prediction Model</label>
+              <select id="modelSelect" class="form-select">
+                <optgroup label="Regression Models">
+                  <option value="linear">Linear Regression (OLS)</option>
+                  <option value="polynomial">Polynomial Regression</option>
+                </optgroup>
+                <optgroup label="Time-Series / Smoothing">
+                  <option value="sma">Simple Moving Average (SMA)</option>
+                  <option value="ses">Single Exponential Smoothing</option>
+                  <option value="des">Double Exponential Smoothing (Holt's)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <!-- Train/Test Split Ratio Slider -->
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="splitRatio">Train/Test Split Ratio</label>
+                <span id="splitRatioValue">80% / 20%</span>
+              </div>
+              <input type="range" id="splitRatio" min="50" max="95" value="80" class="form-slider">
+              <span class="helper-text">Chronological split of history for model training vs. testing.</span>
+            </div>
+
+            <!-- Dynamic Model Parameters Section -->
+            <div class="model-params-box" id="modelParametersBox">
+              <h3>Model Hyperparameters</h3>
+              
+              <!-- Polynomial Degree Parameter -->
+              <div class="param-row hidden" id="paramDegreeRow">
+                <label for="polyDegree">Polynomial Degree</label>
+                <div class="param-input-container">
+                  <select id="polyDegree" class="form-select small-select">
+                    <option value="2" selected>2 (Quadratic)</option>
+                    <option value="3">3 (Cubic)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- SMA Window Size Parameter -->
+              <div class="param-row hidden" id="paramSmaWindowRow">
+                <label for="smaWindow">Window Size (Periods)</label>
+                <div class="param-input-container">
+                  <input type="number" id="smaWindow" class="form-input small-input" min="2" max="30" value="5">
+                </div>
+              </div>
+
+              <!-- Exponential Smoothing Level Alpha Parameter -->
+              <div class="param-row hidden" id="paramAlphaRow">
+                <div class="param-header-slider">
+                  <label for="alphaSlider">Level Smoothing (&alpha;)</label>
+                  <span id="alphaSliderValue">0.3</span>
+                </div>
+                <input type="range" id="alphaSlider" min="0.05" max="0.95" step="0.05" value="0.30" class="form-slider">
+              </div>
+
+              <!-- Exponential Smoothing Trend Beta Parameter (Double ES only) -->
+              <div class="param-row hidden" id="paramBetaRow">
+                <div class="param-header-slider">
+                  <label for="betaSlider">Trend Smoothing (&beta;)</label>
+                  <span id="betaSliderValue">0.2</span>
+                </div>
+                <input type="range" id="betaSlider" min="0.05" max="0.95" step="0.05" value="0.20" class="form-slider">
+              </div>
+            </div>
+
+            <!-- Forecast horizon selection -->
+            <div class="control-group">
+              <label for="forecastHorizon">Forecast Horizon (Future Steps)</label>
+              <input type="number" id="forecastHorizon" class="form-input" min="1" max="120" value="12">
+              <span class="helper-text">Number of steps to project past historical datasets.</span>
+            </div>
+
+            <!-- Action Button -->
+            <button class="btn btn-primary" id="trainModelBtn">
+              <i data-lucide="play"></i> Train & Forecast
+            </button>
+
+          </section>
+
+          <!-- Evaluation Panel -->
+          <section class="evaluation-panel glass-card" aria-labelledby="eval-panel-title">
+            <h2 id="eval-panel-title" class="panel-title">
+              <i data-lucide="gauge"></i> 3. Evaluation & Metrics
+            </h2>
+
+            <div class="metrics-grid">
+              
+              <!-- R-squared Metric Card -->
+              <div class="metric-card">
+                <span class="metric-name">R-Squared (R²) <i data-lucide="info" class="tooltip-icon" title="Measures goodness of fit. Closer to 1.0 is better."></i></span>
+                <span class="metric-val" id="metricR2">-</span>
+                <div class="metric-progress-container">
+                  <div class="metric-progress-bar" id="metricR2Bar" style="width: 0%"></div>
+                </div>
+                <span class="metric-status" id="metricR2Label">No Model trained</span>
+              </div>
+
+              <!-- Mean Absolute Error (MAE) Metric Card -->
+              <div class="metric-card">
+                <span class="metric-name">Mean Absolute Error (MAE) <i data-lucide="info" class="tooltip-icon" title="Average absolute deviation. Lower is better."></i></span>
+                <span class="metric-val" id="metricMAE">-</span>
+                <span class="metric-status" id="metricMAELabel">No Model trained</span>
+              </div>
+
+              <!-- Root Mean Squared Error (RMSE) Metric Card -->
+              <div class="metric-card">
+                <span class="metric-name">Root Mean Squared Error (RMSE) <i data-lucide="info" class="tooltip-icon" title="Standard deviation of residuals. penalizes larger errors. Lower is better."></i></span>
+                <span class="metric-val" id="metricRMSE">-</span>
+                <span class="metric-status" id="metricRMSELabel">No Model trained</span>
+              </div>
+
+              <!-- Mean Squared Error (MSE) Metric Card -->
+              <div class="metric-card">
+                <span class="metric-name">Mean Squared Error (MSE) <i data-lucide="info" class="tooltip-icon" title="Average squared differences. Lower is better."></i></span>
+                <span class="metric-val" id="metricMSE">-</span>
+                <span class="metric-status" id="metricMSELabel">No Model trained</span>
+              </div>
+
+            </div>
+
+            <!-- Model Parameters / Coefficient display -->
+            <div class="coefficients-box">
+              <h3>Model Mathematical Details</h3>
+              <div class="coeffs-display" id="modelSummaryDisplay">
+                Please train a model to see its mathematical formulation and parameters.
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Thiranex Analytics © 2026. Made with Vanilla HTML5, CSS3, Chart.js & PapaParse.</p>
+    </footer>
+  </div>
+
+  <!-- JavaScript logic links -->
+  <script src="models.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
